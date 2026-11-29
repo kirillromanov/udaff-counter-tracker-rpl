@@ -101,6 +101,18 @@ function dynamoCross(left: string, right: string): boolean {
   return (a === "moscow" && b === "makhachkala") || (a === "makhachkala" && b === "moscow");
 }
 
+/** Saved spellings for one stored fixture. Matching stays inside that fixture. */
+export function aliasesForFixture(
+  homeTeam: string,
+  awayTeam: string,
+  aliasesByKey: ReadonlyMap<string, readonly string[]>,
+): { homeAliases: readonly string[]; awayAliases: readonly string[] } {
+  return {
+    homeAliases: aliasesByKey.get(teamKey(homeTeam)) ?? [],
+    awayAliases: aliasesByKey.get(teamKey(awayTeam)) ?? [],
+  };
+}
+
 function exactSide(sourceName: string, fixtureName: string, aliases: readonly string[]): "team-key" | "alias" | null {
   const wanted = sourceKeys(sourceName);
   const stored = labelKeys([fixtureName]);

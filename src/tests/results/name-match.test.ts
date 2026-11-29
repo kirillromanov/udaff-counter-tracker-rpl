@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { partitionResultAttachments, type FixtureSide } from "@/lib/domain/results/decide";
+import { aliasesForFixture, alignToFixture, partitionResultAttachments, type FixtureSide } from "@/lib/domain/results/decide";
 import type { SourceMatch } from "@/lib/domain/results/types";
 
 const makhachkalaAliases = ["Махачкала", "Динамо Махачкала", "Динамо Мх"];
@@ -74,6 +74,29 @@ describe("result name matching", () => {
       ids: ["zenit"],
       nameMatch: "team-key",
     });
+  });
+
+  it("shows the saved Makhachkala alias on a later read of the same fixture", () => {
+    const spellings = new Map([["динамо мx", makhachkalaAliases]]);
+    const bare = alignToFixture(
+      { id: "makh", homeTeam: "Локомотив", awayTeam: latinX },
+      { homeTeam: "Локомотив", awayTeam: "Динамо Махачкала", homeGoals: 2, awayGoals: 1 },
+    );
+    const saved = alignToFixture(
+      { id: "makh", homeTeam: "Локомотив", awayTeam: latinX, ...aliasesForFixture("Локомотив", latinX, spellings) },
+      { homeTeam: "Локомотив", awayTeam: "Динамо Махачкала", homeGoals: 2, awayGoals: 1 },
+    );
+    expect(bare).toBeNull();
+    expect(saved?.nameMatch).toBe("alias");
+  });
+
+  it("does not attach a longer Lokomotiv name through the away alias alone", () => {
+    const spellings = new Map([["динамо мx", makhachkalaAliases]]);
+    const saved = alignToFixture(
+      { id: "makh", homeTeam: "Локомотив", awayTeam: latinX, ...aliasesForFixture("Локомотив", latinX, spellings) },
+      { homeTeam: "Локомотив М", awayTeam: "Динамо (Мх)", homeGoals: 2, awayGoals: 1 },
+    );
+    expect(saved).toBeNull();
   });
 
   it("leaves the Latin-x fixture unmatched when those spellings are not saved", () => {

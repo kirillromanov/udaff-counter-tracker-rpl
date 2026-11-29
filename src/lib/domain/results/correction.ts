@@ -2,7 +2,8 @@ import { prisma } from "@/lib/db/prisma";
 import { RoundClosedError, isRoundClosed } from "@/lib/domain/rounds/round-lock";
 import { ARCHIVED_ROUND } from "@/lib/domain/standings/round-role";
 import { recalculateRound } from "@/lib/domain/standings/recalculate-round";
-import { alignToFixture } from "./decide";
+import { aliasesForFixture, alignToFixture } from "./decide";
+import { teamAliasesByKey } from "@/lib/domain/teams/save-aliases";
 import { rankFixtureResult, type RankableObservation } from "./ranking";
 import { fixturePhase, type FixturePhase, type PollFixture } from "./poll";
 import { scoreIsFixed, sourceAgreement } from "./result-label";
@@ -219,9 +220,10 @@ function assertFinished(match: MatchRow, now: Date): void {
 }
 
 async function storedSourceRows(match: MatchRow): Promise<RankableObservation[]> {
+  const aliases = aliasesForFixture(match.homeTeam, match.awayTeam, await teamAliasesByKey());
   const rows = await prisma.resultObservation.findMany({ where: { matchId: match.id } });
   return rows.flatMap((row) => {
-    const aligned = alignToFixture({ id: match.id, homeTeam: match.homeTeam, awayTeam: match.awayTeam }, row);
+    const aligned = alignToFixture({ id: match.id, homeTeam: match.homeTeam, awayTeam: match.awayTeam, ...aliases }, row);
     if (!aligned) {
       return [];
     }

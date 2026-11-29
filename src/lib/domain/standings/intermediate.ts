@@ -76,6 +76,36 @@ function isVerified(fixture: IntermediateFixture): boolean {
  * verified and the match is finished. A live observation keeps a verified score out.
  * A manual score is the operator's final result.
  */
+/** The export, the review table, and recalculation must pass the manual fields. A conflict flag alone is not enough to drop a fixed score. */
+export function classificationInput(match: {
+  id: string;
+  homeTeam: string;
+  awayTeam: string;
+  actualHomeGoals: number | null;
+  actualAwayGoals: number | null;
+  resultState: string;
+  resultResolution: string;
+  resultConflict: boolean;
+  manuallyCorrected: boolean;
+  resultProvenance: string;
+  isMatchOfTheRound: boolean;
+  observationStatuses: readonly string[];
+}): IntermediateFixture {
+  return {
+    matchId: match.id,
+    label: `${match.homeTeam} — ${match.awayTeam}`,
+    actualHomeGoals: match.actualHomeGoals,
+    actualAwayGoals: match.actualAwayGoals,
+    resultState: match.resultState,
+    resultResolution: match.resultResolution,
+    resultConflict: match.resultConflict,
+    manuallyCorrected: match.manuallyCorrected,
+    resultProvenance: match.resultProvenance,
+    isMatchOfTheRound: match.isMatchOfTheRound,
+    observationStatuses: match.observationStatuses,
+  };
+}
+
 export function classifyIntermediateFixture(fixture: IntermediateFixture): IntermediateFixtureClass {
   if (fixture.resultConflict && !fixedScore(fixture)) {
     return "conflict";
