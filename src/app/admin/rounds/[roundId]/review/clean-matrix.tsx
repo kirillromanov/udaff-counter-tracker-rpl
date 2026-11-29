@@ -9,7 +9,8 @@ import { prisma } from "@/lib/db/prisma";
 import { SubmitButton } from "../../../submit-button";
 import { resultVerificationApplies } from "@/lib/domain/results/eligibility";
 import { displayedResultLabel, isLegacyManualScore, recomputeFromSources, scoreIsFixed, sourceAgreement, type SourceAgreement } from "@/lib/domain/results/correction";
-import { alignToFixture } from "@/lib/domain/results/decide";
+import { aliasesForFixture, alignToFixture } from "@/lib/domain/results/decide";
+import { teamAliasesByKey } from "@/lib/domain/teams/save-aliases";
 import { automaticResultLabel } from "@/lib/domain/results/score-draft";
 import { isRoundClosed } from "@/lib/domain/rounds/round-lock";
 import { ARCHIVED_ROUND } from "@/lib/domain/standings/round-role";
@@ -19,7 +20,7 @@ import { fieldClass, Section } from "../../../ui";
 import { CalculateIntermediateButton } from "../calculate-intermediate-button";
 import { MatchResultsRefresh } from "../match-results-refresh";
 import { cleanMatrixTotalLabel } from "@/lib/domain/review/operator-status";
-import { classifyIntermediateFixture, exclusionLabel, isFixtureExclusion, ROUND_STATUS_STALE } from "@/lib/domain/standings/intermediate";
+import { classificationInput, classifyIntermediateFixture, exclusionLabel, isFixtureExclusion, ROUND_STATUS_STALE } from "@/lib/domain/standings/intermediate";
 import { slipsByParticipant } from "@/lib/domain/import/effective-slip";
 import { parseBreakdown } from "@/lib/domain/export/export-audit";
 import { calculationView, officialFixture, presentSavedMatch } from "@/lib/domain/standings/calculation-view";
@@ -102,6 +103,7 @@ export async function CleanMatrix({ roundId, refreshQuery, scoresSaved = false }
   if (!round) {
     return null;
   }
+  const spellings = await teamAliasesByKey();
 
   const verificationApplies = resultVerificationApplies({ seasonSlug: round.season.slug, number: round.number });
   const order = new Map<string, number>(KNOWN_PARTICIPANTS.map((name, index) => [name, index]));
@@ -130,9 +132,10 @@ export async function CleanMatrix({ roundId, refreshQuery, scoresSaved = false }
   const pollPlan = planRoundPoll(pollFixtures, now, pollIntervals());
   const intermediate = round.matches.map((match) => ({
     label: `${match.homeTeam} — ${match.awayTeam}`,
-    klass: classifyIntermediateFixture({
-      matchId: match.id,
-      label: `${match.homeTeam} — ${match.awayTeam}`,
+    klass: classifyIntermediateFixture(classificationInput({
+      id: match.id,
+      homeTeam: match.homeTeam,
+      awayTeam: match.awayTeam,
       actualHomeGoals: match.actualHomeGoals,
       actualAwayGoals: match.actualAwayGoals,
       resultState: match.resultState,
@@ -142,7 +145,7 @@ export async function CleanMatrix({ roundId, refreshQuery, scoresSaved = false }
       resultProvenance: match.resultProvenance,
       isMatchOfTheRound: match.isMatchOfTheRound,
       observationStatuses: match.resultObservations.map((observation) => observation.matchStatus),
-    }),
+    })),
   }));
   const includedCount = intermediate.filter((fixture) => fixture.klass === "included").length;
   const calculatedAt = round.roundScores.reduce<Date | null>(
@@ -201,7 +204,7 @@ export async function CleanMatrix({ roundId, refreshQuery, scoresSaved = false }
       {verificationApplies ? <ResultScoreBlock justSaved={scoresSaved} roundId={round.id} rows={fixtures.map((match): ScoreBlockRow => {
         const phase = fixturePhase(match, now);
         const aligned = match.resultObservations.flatMap((row) => {
-          const observation = alignToFixture(match, row);
+          const observation = alignToFixture({ ...match, ...aliasesForFixture(match.homeTeam, match.awayTeam, spellings) }, row);
           if (!observation) {
             return [];
           }

@@ -2,7 +2,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { prisma } from "@/lib/db/prisma";
-import { alignToFixture, type AlignedObservation } from "@/lib/domain/results/decide";
+import { aliasesForFixture, alignToFixture, type AlignedObservation } from "@/lib/domain/results/decide";
+import { teamAliasesByKey } from "@/lib/domain/teams/save-aliases";
 import { effectiveNextCheck, fixtureCheckStatus, fixturePhase, fixturePhaseLabel, planRoundPoll, pollIntervals, pollStatusLabel, type FixturePhase } from "@/lib/domain/results/poll";
 import { fallbackSourceLabel, unavailableFromHealth, SOURCE_POLICY } from "@/lib/domain/results/policy";
 import { rankFixtureResult, SOURCE_RANK, type CandidateStanding } from "@/lib/domain/results/ranking";
@@ -70,7 +71,7 @@ export default async function FixturesPage({
   await connection();
   const { roundId } = await params;
   const query = await searchParams;
-  const [round, logs, health] = await Promise.all([
+  const [round, logs, health, spellings] = await Promise.all([
     prisma.round.findUnique({
       where: { id: roundId },
       include: {
@@ -80,6 +81,7 @@ export default async function FixturesPage({
     }),
     prisma.resultFetchLog.findMany({ orderBy: { fetchedAt: "desc" }, take: 10 }),
     prisma.resultSourceHealth.findMany({ orderBy: { source: "asc" } }),
+    teamAliasesByKey(),
   ]);
   if (!round) {
     notFound();
@@ -90,7 +92,7 @@ export default async function FixturesPage({
   const rankings = new Map(
     round.matches.map((match) => {
       const aligned: AlignedObservation[] = match.resultObservations.flatMap((observation) => {
-        const score = alignToFixture(match, observation);
+        const score = alignToFixture({ ...match, ...aliasesForFixture(match.homeTeam, match.awayTeam, spellings) }, observation);
         if (!score) {
           return [];
         }
