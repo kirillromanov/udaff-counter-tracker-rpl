@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { intermediateRoundHeading, exportRoundStandings } from "@/lib/domain/export/export-round-standings";
 import { scoreRound } from "@/lib/domain/scoring/score-round";
 import {
+  classificationInput,
   classifyIntermediateFixture,
   countsAsConfirmedRound,
   scoreIntermediateRound,
@@ -74,6 +75,20 @@ describe("intermediate round standings", () => {
     expect(classifyIntermediateFixture(fixture({ observationStatuses: ["live"] }))).toBe("live");
     expect(classifyIntermediateFixture(fixture({ resultConflict: true }))).toBe("conflict");
     expect(classifyIntermediateFixture(fixture({ resultConflict: true, manuallyCorrected: true, resultProvenance: "manual" }))).toBe("included");
+    expect(classifyIntermediateFixture(classificationInput({
+      id: "loko",
+      homeTeam: "Локомотив",
+      awayTeam: "Динамо Мx",
+      actualHomeGoals: 2,
+      actualAwayGoals: 1,
+      resultState: "verified",
+      resultResolution: "verified",
+      resultConflict: true,
+      manuallyCorrected: true,
+      resultProvenance: "manual",
+      isMatchOfTheRound: false,
+      observationStatuses: ["finished"],
+    }))).toBe("included");
     expect(classifyIntermediateFixture(fixture({ resultState: "confirmed", resultResolution: "provisional" }))).toBe("unverified");
     const scored = scoreIntermediateRound({
       roundId: "round",

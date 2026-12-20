@@ -2,6 +2,12 @@
 
 <a id="resume-here"></a>
 
+## Round 16 on 2026-11-29 (read-only)
+
+A snapshot at 22:26 Moscow time showed seven of eight fixtures with scores. Lokomotiv–`Динамо Мx` was 2-1, `verified`, provenance `two-source`, not manual. The note named Premier Liga and Footbolno. Sport.ru had no attached row. The stored calculation at 22:21:30 includes that fixture. Fakel–Spartak is still open; its first automatic check is 21:30 Moscow time on 2026-11-30. The result switch was still on. Do not roll the score back and do not turn the switch off.
+
+The export heading had counted a fixed score as a conflict because the page did not pass `manuallyCorrected` and `resultProvenance`. Fix score re-read source rows without the saved spellings, so the audit said `none stored` and set the conflict flag. That correction is in the source tree only after this change is merged and deployed. The serving build does not include it yet.
+
 ## Resume here (2026-11-27, Moscow time, UTC+3)
 
 Production `main` is `c64a9efbb8306863fcc7ed56eaf889d40028cefa`, the merge of pull request #38. The serving web build is `TpWHTlSY1yKYX9upkkX7D` (Next.js 16.4.5) on `127.0.0.1:3000`. This documentation commit does not replace that build.

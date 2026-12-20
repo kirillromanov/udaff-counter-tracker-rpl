@@ -3,7 +3,7 @@ import { connection } from "next/server";
 import { prisma } from "@/lib/db/prisma";
 import { exportAudit, parseBreakdown } from "@/lib/domain/export/export-audit";
 import { exportRoundStandings, intermediateRoundHeading, STALE_EXPORT_HEADING } from "@/lib/domain/export/export-round-standings";
-import { classifyIntermediateFixture, exclusionLabel, isFixtureExclusion, ROUND_STATUS_STALE } from "@/lib/domain/standings/intermediate";
+import { classificationInput, classifyIntermediateFixture, exclusionLabel, isFixtureExclusion, ROUND_STATUS_STALE } from "@/lib/domain/standings/intermediate";
 import { exportSeasonStandings } from "@/lib/domain/export/export-season-standings";
 import { confirmedCutoffLabel } from "@/lib/domain/standings/clean-season";
 import { loadCleanSeason } from "@/lib/domain/standings/load-clean-season";
@@ -40,17 +40,20 @@ export default async function ExportPage({ params }: { params: Promise<{ roundId
 
   const classified = round.matches.map((match) => ({
     label: `${match.homeTeam} — ${match.awayTeam}`,
-    klass: classifyIntermediateFixture({
-      matchId: match.id,
-      label: `${match.homeTeam} — ${match.awayTeam}`,
+    klass: classifyIntermediateFixture(classificationInput({
+      id: match.id,
+      homeTeam: match.homeTeam,
+      awayTeam: match.awayTeam,
       actualHomeGoals: match.actualHomeGoals,
       actualAwayGoals: match.actualAwayGoals,
       resultState: match.resultState,
       resultResolution: match.resultResolution,
       resultConflict: match.resultConflict,
+      manuallyCorrected: match.manuallyCorrected,
+      resultProvenance: match.resultProvenance,
       isMatchOfTheRound: match.isMatchOfTheRound,
       observationStatuses: match.resultObservations.map((observation) => observation.matchStatus),
-    }),
+    })),
   }));
   const includedCount = classified.filter((fixture) => fixture.klass === "included").length;
   const stale = round.status === ROUND_STATUS_STALE;
